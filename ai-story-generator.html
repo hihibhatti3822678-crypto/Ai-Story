@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoryAI — Free AI Story Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07070f;--surface:#0f0f1a;--card:#141422;--card2:#1a1a2e;
+  --border:#252540;--border2:#2e2e50;
+  --gold:#f5c842;--gold2:#e0a820;--gold3:#fff0b0;
+  --purple:#a78bfa;--purple2:#7c3aed;
+  --text:#e8e8f5;--muted:#6b6b8a;--white:#fff;
+  --red:#f87171;--green:#4ade80;--blue:#60a5fa;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ANIMATED BG */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 5%,rgba(167,139,250,.08) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 40% at 85% 85%,rgba(245,200,66,.06) 0%,transparent 55%),
+    radial-gradient(ellipse 50% 60% at 50% 50%,rgba(96,165,250,.03) 0%,transparent 60%);
+  pointer-events:none;
+}
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.star{position:absolute;width:2px;height:2px;background:white;border-radius:50%;animation:twinkle var(--d,3s) var(--delay,0s) infinite}
+@keyframes twinkle{0%,100%{opacity:.1;transform:scale(.8)}50%{opacity:.8;transform:scale(1.2)}}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:16px 44px;background:rgba(7,7,15,.92);backdrop-filter:blur(24px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--white);display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;background:linear-gradient(135deg,var(--gold),var(--purple));border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.7}}
+.logo span{color:var(--gold)}
+.nav-right{display:flex;align-items:center;gap:16px}
+.nav-links{display:flex;gap:24px;list-style:none}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.88rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--white)}
+.help-btn{display:flex;align-items:center;gap:7px;background:rgba(167,139,250,.12);border:1px solid rgba(167,139,250,.3);color:var(--purple);padding:9px 18px;border-radius:100px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;text-decoration:none}
+.help-btn:hover{background:rgba(167,139,250,.22);border-color:var(--purple);transform:translateY(-1px)}
+.nav-btn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#07070f;border:none;padding:10px 22px;border-radius:100px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:.88rem;cursor:pointer;transition:all .2s}
+.nav-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(245,200,66,.3)}
+
+/* HERO */
+.hero{position:relative;z-index:1;text-align:center;padding:90px 24px 70px}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(245,200,66,.12),rgba(167,139,250,.12));border:1px solid rgba(245,200,66,.25);color:var(--gold);padding:7px 20px;border-radius:100px;font-size:.8rem;font-weight:600;margin-bottom:32px;letter-spacing:.05em}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(2.6rem,6.5vw,5.2rem);font-weight:900;line-height:1.05;color:var(--white);margin-bottom:22px}
+.hero h1 .g1{color:var(--gold)}
+.hero h1 .g2{background:linear-gradient(135deg,var(--purple),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:1.08rem;color:var(--muted);max-width:520px;margin:0 auto 48px;line-height:1.8;font-weight:300}
+.hero-stats{display:flex;justify-content:center;gap:0;margin-bottom:64px}
+.hstat{text-align:center;padding:0 36px;border-right:1px solid var(--border)}
+.hstat:last-child{border-right:none}
+.hstat-num{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--gold3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hstat-lbl{font-size:.75rem;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.08em}
+.scroll-indicator{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:.78rem;animation:bounce2 2s infinite}
+.scroll-indicator span{width:1px;height:40px;background:linear-gradient(to bottom,var(--gold),transparent)}
+@keyframes bounce2{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+
+/* GENERATOR CARD */
+.gen-section{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:0 20px 90px}
+.gen-card{background:var(--card);border:1px solid var(--border2);border-radius:24px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03)}
+
+.gen-card-top{padding:0;background:linear-gradient(135deg,rgba(167,139,250,.08),rgba(245,200,66,.06));border-bottom:1px solid var(--border)}
+.gen-card-header{display:flex;align-items:center;justify-content:space-between;padding:22px 30px}
+.gen-header-left{display:flex;align-items:center;gap:14px}
+.gen-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 16px rgba(245,200,66,.3)}
+.gen-header-left h2{font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:700;color:var(--white)}
+.gen-header-left p{font-size:.78rem;color:var(--muted);margin-top:1px}
+.gen-badge{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.25);color:var(--green);padding:5px 14px;border-radius:100px;font-size:.72rem;font-weight:600;letter-spacing:.06em}
+
+.gen-body{padding:28px 30px}
+
+/* API BOX */
+.api-box{background:linear-gradient(135deg,rgba(245,200,66,.06),rgba(167,139,250,.04));border:1px solid rgba(245,200,66,.2);border-radius:16px;padding:20px;margin-bottom:24px;transition:all .4s}
+.api-box.hidden{display:none}
+.api-box-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.api-box-title{font-size:.75rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.1em}
+.api-desc{font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6}
+.api-desc a{color:var(--gold);text-decoration:none;font-weight:500}
+.api-desc a:hover{text-decoration:underline}
+.api-row{display:flex;gap:8px}
+.api-input{flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:12px 14px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.85rem;outline:none;transition:border-color .2s}
+.api-input:focus{border-color:var(--gold)}
+.api-input::placeholder{color:#2a2a45}
+.btn-save{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#07070f;border:none;padding:12px 20px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .2s}
+.btn-save:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(245,200,66,.3)}
+.key-msg{margin-top:8px;font-size:.78rem;display:none}
+.key-msg.ok{color:var(--green);display:block}
+.key-msg.err{color:var(--red);display:block}
+
+/* FORM ELEMENTS */
+.lbl{display:block;font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.topic-wrap{margin-bottom:18px}
+.topic-input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:15px 18px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;transition:all .2s;resize:none}
+.topic-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,200,66,.08)}
+.topic-input::placeholder{color:#2a2a45}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.field-group{display:flex;flex-direction:column}
+select{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:12px 16px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;transition:all .2s;appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6b8a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,200,66,.08)}
+select option{background:var(--card)}
+
+/* CHIPS */
+.chips-label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:24px}
+.chip{background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:7px 15px;border-radius:100px;font-size:.78rem;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;font-weight:500}
+.chip:hover{border-color:var(--gold);color:var(--gold)}
+.chip.on{background:linear-gradient(135deg,rgba(245,200,66,.15),rgba(245,200,66,.08));border-color:var(--gold);color:var(--gold);font-weight:600}
+
+/* CHANGE KEY */
+.change-key{text-align:right;margin-bottom:12px}
+.change-key span{font-size:.75rem;color:var(--muted);cursor:pointer;opacity:.6;transition:opacity .2s}
+.change-key span:hover{opacity:1;color:var(--gold)}
+
+/* GENERATE BTN */
+.btn-gen{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2),#d4922a);color:#07070f;border:none;padding:17px;border-radius:14px;font-family:'DM Sans',sans-serif;font-size:1.02rem;font-weight:700;cursor:pointer;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:.02em;position:relative;overflow:hidden}
+.btn-gen::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);opacity:0;transition:opacity .2s}
+.btn-gen:hover::before{opacity:1}
+.btn-gen:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(245,200,66,.35)}
+.btn-gen:active{transform:translateY(0)}
+.btn-gen:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* LOADER */
+.loader{display:none;flex-direction:column;align-items:center;gap:16px;padding:36px}
+.loader.show{display:flex}
+.loader-ring{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-txt{color:var(--muted);font-size:.88rem;letter-spacing:.02em}
+
+/* OUTPUT */
+.out-wrap{margin-top:24px;display:none}
+.out-wrap.show{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.out-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.out-lbl{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.out-actions{display:flex;gap:8px}
+.btn-copy,.btn-new{padding:7px 14px;border-radius:8px;font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;transition:all .2s}
+.btn-copy{background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+.btn-copy:hover{border-color:var(--gold);color:var(--gold)}
+.btn-copy.done{border-color:var(--green);color:var(--green)}
+.btn-new{background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+.btn-new:hover{border-color:var(--purple);color:var(--purple)}
+.out-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;min-height:160px;font-size:.92rem;line-height:1.9;color:var(--text);white-space:pre-wrap;word-break:break-word;max-height:600px;overflow-y:auto}
+.out-box::-webkit-scrollbar{width:4px}
+.out-box::-webkit-scrollbar-track{background:transparent}
+.out-box::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.out-box.err{border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.04);color:var(--red)}
+.word-count{margin-top:8px;font-size:.75rem;color:var(--muted);text-align:right}
+
+/* HOW IT WORKS */
+.section{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:0 20px 90px}
+.sec-h{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:var(--white);text-align:center;margin-bottom:12px}
+.sec-h span{color:var(--gold)}
+.sec-sub{text-align:center;color:var(--muted);font-size:.9rem;margin-bottom:48px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px;transition:all .25s;position:relative;overflow:hidden}
+.step::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transition:opacity .3s}
+.step:hover::before{opacity:1}
+.step:hover{border-color:rgba(245,200,66,.3);transform:translateY(-4px);box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.step-n{font-family:'Playfair Display',serif;font-size:2.2rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;opacity:.4;margin-bottom:10px}
+.step h3{font-size:.95rem;font-weight:700;color:var(--white);margin-bottom:6px}
+.step p{font-size:.83rem;color:var(--muted);line-height:1.65}
+
+/* GENRES */
+.genres-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.g{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 12px;text-align:center;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.g::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(245,200,66,.06),transparent);opacity:0;transition:opacity .2s}
+.g:hover::after{opacity:1}
+.g:hover{border-color:rgba(245,200,66,.35);transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.4)}
+.g-i{font-size:1.8rem;margin-bottom:8px;display:block}
+.g-n{font-size:.78rem;font-weight:600;color:var(--text)}
+.g-desc{font-size:.68rem;color:var(--muted);margin-top:3px}
+
+/* HELP MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card2);border:1px solid var(--border2);border-radius:20px;padding:36px;max-width:460px;width:100%;text-align:center;animation:fadeUp .3s ease}
+.modal-icon{font-size:3rem;margin-bottom:16px}
+.modal h3{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:var(--white);margin-bottom:10px}
+.modal p{font-size:.88rem;color:var(--muted);line-height:1.7;margin-bottom:24px}
+.modal-email{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:24px;cursor:pointer;transition:border-color .2s}
+.modal-email:hover{border-color:var(--gold)}
+.modal-email span{font-size:.9rem;color:var(--text);font-weight:500;flex:1;text-align:left}
+.modal-email-copy{font-size:.75rem;color:var(--muted)}
+.gmail-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:linear-gradient(135deg,#ea4335,#c5221f);color:white;border:none;padding:14px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s;text-decoration:none;margin-bottom:12px}
+.gmail-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(234,67,53,.4)}
+.modal-close{background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:10px 24px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.85rem;cursor:pointer;transition:all .2s}
+.modal-close:hover{border-color:var(--border2);color:var(--text)}
+
+/* FOOTER */
+footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:36px 44px;display:flex;align-items:center;justify-content:space-between}
+.f-logo{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:var(--white)}
+.f-logo span{color:var(--gold)}
+footer p{font-size:.78rem;color:var(--muted)}
+.f-links{display:flex;gap:20px}
+.f-links a{font-size:.78rem;color:var(--muted);text-decoration:none;transition:color .2s}
+.f-links a:hover{color:var(--gold)}
+
+@media(max-width:700px){
+  nav{padding:14px 16px}
+  .nav-links{display:none}
+  .hero{padding:56px 16px 44px}
+  .hero-stats{gap:0}
+  .hstat{padding:0 20px}
+  .gen-body{padding:18px 16px}
+  .field-row{grid-template-columns:1fr}
+  .api-row{flex-direction:column}
+  .steps{grid-template-columns:1fr}
+  .genres-grid{grid-template-columns:repeat(2,1fr)}
+  footer{flex-direction:column;gap:12px;text-align:center;padding:24px 16px}
+  .f-links{justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<!-- STARS -->
+<div class="stars" id="stars"></div>
+
+<!-- HELP MODAL -->
+<div class="modal-overlay" id="helpModal">
+  <div class="modal">
+    <div class="modal-icon">💬</div>
+    <h3>Need Help?</h3>
+    <p>Having trouble with the story generator? Send us an email and we'll help you out as soon as possible!</p>
+    <div class="modal-email" onclick="copyEmail()">
+      <span>contact.me.thanks86@gmail.com</span>
+      <span class="modal-email-copy" id="emailCopyTxt">Click to copy</span>
+    </div>
+    <a class="gmail-btn" href="mailto:contact.me.thanks86@gmail.com?subject=StoryAI Help Request">
+      ✉️ Send Email Now
+    </a>
+    <button class="modal-close" onclick="closeHelp()">Close</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Story<span>AI</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#gen">Generator</a></li>
+    <li><a href="#how">How it Works</a></li>
+    <li><a href="#genres">Genres</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="help-btn" onclick="openHelp()">💬 Help</button>
+    <button class="nav-btn" onclick="document.getElementById('gen').scrollIntoView({behavior:'smooth'})">Try Free →</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">✦ Powered by OpenRouter AI — Always Free</div>
+  <h1>Create <span class="g1">Powerful</span><br><span class="g2">AI Stories</span> Instantly</h1>
+  <p class="hero-sub">Enter any topic, pick your genre, and get a complete story script ready for YouTube, Facebook, TikTok, or any platform — in seconds.</p>
+  <div class="hero-stats">
+    <div class="hstat"><div class="hstat-num">10K+</div><div class="hstat-lbl">Stories Made</div></div>
+    <div class="hstat"><div class="hstat-num">100%</div><div class="hstat-lbl">Free Forever</div></div>
+    <div class="hstat"><div class="hstat-num">12+</div><div class="hstat-lbl">Genres</div></div>
+    <div class="hstat"><div class="hstat-num">30min</div><div class="hstat-lbl">Max Script</div></div>
+  </div>
+  <div class="scroll-indicator">
+    <span></span>
+    Scroll to generate
+  </div>
+</section>
+
+<!-- GENERATOR -->
+<section class="gen-section" id="gen">
+  <div class="gen-card">
+    <div class="gen-card-top">
+      <div class="gen-card-header">
+        <div class="gen-header-left">
+          <div class="gen-icon">✦</div>
+          <div>
+            <h2>AI Story Generator</h2>
+            <p>Free · No signup · Instant results</p>
+          </div>
+        </div>
+        <div class="gen-badge">✓ LIVE</div>
+      </div>
+    </div>
+
+    <div class="gen-body">
+
+      <!-- API BOX -->
+      <div class="api-box" id="apiBox">
+        <div class="api-box-head">
+          <span>🔑</span>
+          <span class="api-box-title">One-Time Setup — Enter Your OpenRouter API Key</span>
+        </div>
+        <div class="api-desc">
+          Get your free API key from <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a> — it's free and takes 1 minute!
+        </div>
+        <div class="api-row">
+          <input class="api-input" type="password" id="apiInput" placeholder="Paste your OpenRouter API key (sk-or-...)"/>
+          <button class="btn-save" onclick="saveKey()">Save Key</button>
+        </div>
+        <div class="key-msg" id="keyMsg"></div>
+      </div>
+
+      <!-- TOPIC -->
+      <div class="topic-wrap">
+        <label class="lbl">Your Story Topic or Idea</label>
+        <textarea class="topic-input" id="topicInput" rows="2" placeholder="e.g. A poor father who secretly worked three jobs to pay for his daughter's education..."></textarea>
+      </div>
+
+      <!-- GENRE + LENGTH -->
+      <div class="field-row">
+        <div class="field-group">
+          <label class="lbl">Story Genre</label>
+          <select id="genreSelect" onchange="updateChips()">
+            <option value="Horror">👻 Horror</option>
+            <option value="Romance">💕 Romance</option>
+            <option value="Adventure">⚔️ Adventure</option>
+            <option value="Mystery">🔍 Mystery</option>
+            <option value="Comedy">😂 Comedy</option>
+            <option value="Thriller">🎭 Thriller</option>
+            <option value="Fantasy">🧙 Fantasy</option>
+            <option value="Motivational">🔥 Motivational</option>
+            <option value="Moral Story">📖 Moral Story</option>
+            <option value="Emotional Story">💧 Emotional Story</option>
+            <option value="True Crime">🕵️ True Crime</option>
+            <option value="Supernatural">👁️ Supernatural</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="lbl">Script Length</label>
+          <select id="lengthSelect">
+            <option value="short">Short — 1 to 2 min read</option>
+            <option value="medium" selected>Medium — 3 to 5 min read</option>
+            <option value="long">Long — 7 to 10 min read</option>
+            <option value="extended">Extended — 15 to 20 min read</option>
+            <option value="full30">Full Script — 30 min read</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- TONE CHIPS -->
+      <div class="chips-label-row">
+        <label class="lbl" style="margin-bottom:0">Story Tone</label>
+      </div>
+      <div class="chips" id="chipsDiv"></div>
+
+      <!-- CHANGE KEY LINK -->
+      <div class="change-key">
+        <span onclick="showApiBox()">🔑 Change API Key</span>
+      </div>
+
+      <!-- GENERATE BUTTON -->
+      <button class="btn-gen" id="genBtn" onclick="generate()">
+        ✦ Generate My Story
+      </button>
+
+      <!-- LOADER -->
+      <div class="loader" id="loader">
+        <div class="loader-ring"></div>
+        <div class="loader-txt" id="loaderTxt">Crafting your story...</div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="out-wrap" id="outWrap">
+        <div class="out-top">
+          <span class="out-lbl">Your Generated Story</span>
+          <div class="out-actions">
+            <button class="btn-new" onclick="clearStory()">↺ New</button>
+            <button class="btn-copy" id="copyBtn" onclick="copyStory()">📋 Copy</button>
+          </div>
+        </div>
+        <div class="out-box" id="outBox"></div>
+        <div class="word-count" id="wordCount"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <h2 class="sec-h">How It <span>Works</span></h2>
+  <p class="sec-sub">Three simple steps to your perfect story script</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-n">01</div>
+      <h3>Enter Your Topic</h3>
+      <p>Type any idea, character, or scenario. The more detail you add, the better and more unique your story will be.</p>
+    </div>
+    <div class="step">
+      <div class="step-n">02</div>
+      <h3>Choose Your Style</h3>
+      <p>Pick from 12 genres, set the perfect length up to 30 minutes, and select the tone that matches your content.</p>
+    </div>
+    <div class="step">
+      <div class="step-n">03</div>
+      <h3>Copy & Publish</h3>
+      <p>Get your complete story instantly. Copy it and use directly on YouTube, Facebook, TikTok, or any platform.</p>
+    </div>
+  </div>
+</section>
+
+<!-- GENRES -->
+<section class="section" id="genres">
+  <h2 class="sec-h">All <span>Genres</span></h2>
+  <p class="sec-sub">Click any genre to instantly start generating that type of story</p>
+  <div class="genres-grid">
+    <div class="g" onclick="pickGenre('Horror')"><span class="g-i">👻</span><div class="g-n">Horror</div><div class="g-desc">Scary & Creepy</div></div>
+    <div class="g" onclick="pickGenre('Romance')"><span class="g-i">💕</span><div class="g-n">Romance</div><div class="g-desc">Love Stories</div></div>
+    <div class="g" onclick="pickGenre('Adventure')"><span class="g-i">⚔️</span><div class="g-n">Adventure</div><div class="g-desc">Action & Thrill</div></div>
+    <div class="g" onclick="pickGenre('Mystery')"><span class="g-i">🔍</span><div class="g-n">Mystery</div><div class="g-desc">Whodunit</div></div>
+    <div class="g" onclick="pickGenre('Comedy')"><span class="g-i">😂</span><div class="g-n">Comedy</div><div class="g-desc">Funny & Light</div></div>
+    <div class="g" onclick="pickGenre('Thriller')"><span class="g-i">🎭</span><div class="g-n">Thriller</div><div class="g-desc">Edge of Seat</div></div>
+    <div class="g" onclick="pickGenre('Fantasy')"><span class="g-i">🧙</span><div class="g-n">Fantasy</div><div class="g-desc">Magical Worlds</div></div>
+    <div class="g" onclick="pickGenre('Motivational')"><span class="g-i">🔥</span><div class="g-n">Motivational</div><div class="g-desc">Inspire & Uplift</div></div>
+    <div class="g" onclick="pickGenre('Moral Story')"><span class="g-i">📖</span><div class="g-n">Moral Story</div><div class="g-desc">Life Lessons</div></div>
+    <div class="g" onclick="pickGenre('Emotional Story')"><span class="g-i">💧</span><div class="g-n">Emotional</div><div class="g-desc">Touching & Deep</div></div>
+    <div class="g" onclick="pickGenre('True Crime')"><span class="g-i">🕵️</span><div class="g-n">True Crime</div><div class="g-desc">Real Events</div></div>
+    <div class="g" onclick="pickGenre('Supernatural')"><span class="g-i">👁️</span><div class="g-n">Supernatural</div><div class="g-desc">Beyond Reality</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="f-logo">Story<span>AI</span></div>
+  <p>Free AI Story Generator — Powered by OpenRouter</p>
+  <div class="f-links">
+    <a href="#gen">Generator</a>
+    <a href="mailto:contact.me.thanks86@gmail.com">Contact</a>
+    <a href="#" onclick="openHelp();return false">Help</a>
+  </div>
+</footer>
+
+<script>
+// ── DATA ─────────────────────────────────────────
+var TONES = {
+  'Horror':          ['Suspenseful','Dark','Eerie','Terrifying','Dramatic','Mysterious'],
+  'Romance':         ['Heartwarming','Passionate','Tender','Emotional','Dramatic','Bittersweet'],
+  'Adventure':       ['Epic','Exciting','Heroic','Dramatic','Suspenseful','Lighthearted'],
+  'Mystery':         ['Mysterious','Suspenseful','Tense','Dark','Dramatic','Thought-Provoking'],
+  'Comedy':          ['Lighthearted','Funny','Playful','Witty','Sarcastic','Warm'],
+  'Thriller':        ['Suspenseful','Tense','Gripping','Dark','Dramatic','Intense'],
+  'Fantasy':         ['Epic','Magical','Mysterious','Dramatic','Inspiring','Adventurous'],
+  'Motivational':    ['Inspiring','Uplifting','Emotional','Heartwarming','Powerful','Thought-Provoking'],
+  'Moral Story':     ['Inspiring','Thought-Provoking','Heartwarming','Wise','Gentle','Emotional'],
+  'Emotional Story': ['Tearjerking','Heartwarming','Tender','Dramatic','Bittersweet','Deeply Moving'],
+  'True Crime':      ['Suspenseful','Dark','Gripping','Dramatic','Tense','Investigative'],
+  'Supernatural':    ['Eerie','Mysterious','Dark','Dramatic','Suspenseful','Otherworldly']
+};
+
+var WORDS  = {short:'250-350',medium:'600-800',long:'1400-1800',extended:'2800-3500',full30:'5000-6000'};
+var TOKENS = {short:900,medium:1800,long:3500,extended:7000,full30:10000};
+var MSGS   = ['Crafting your story...','Building the plot...','Adding characters...','Writing the climax...','Almost ready...'];
+
+var activeTone = '';
+var gKey = '';
+var mi = 0;
+var msgTimer = null;
+
+// ── STARS ─────────────────────────────────────────
+(function(){
+  var c = document.getElementById('stars');
+  for(var i=0;i<80;i++){
+    var s=document.createElement('div');
+    s.className='star';
+    s.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;--d:'+(2+Math.random()*4)+'s;--delay:'+(Math.random()*5)+'s;opacity:'+(0.1+Math.random()*0.4);
+    c.appendChild(s);
+  }
+})();
+
+// ── INIT ─────────────────────────────────────────
+window.onload = function(){
+  try{
+    var k=localStorage.getItem('storyai_or_key')||'';
+    if(k){ gKey=k; document.getElementById('apiInput').value=k; document.getElementById('apiBox').classList.add('hidden'); }
+  }catch(e){}
+  updateChips();
+  document.getElementById('topicInput').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();generate();} });
+};
+
+// ── CHIP FUNCTIONS ────────────────────────────────
+function updateChips(){
+  var genre=document.getElementById('genreSelect').value;
+  var list=TONES[genre]||TONES['Horror'];
+  var div=document.getElementById('chipsDiv');
+  div.innerHTML='';
+  list.forEach(function(t,i){
+    var b=document.createElement('button');
+    b.className='chip'+(i===0?' on':'');
+    b.textContent=t;
+    b.onclick=function(){ document.querySelectorAll('#chipsDiv .chip').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); activeTone=t; };
+    div.appendChild(b);
+  });
+  activeTone=list[0];
+}
+
+function pickGenre(g){
+  document.getElementById('genreSelect').value=g;
+  updateChips();
+  document.getElementById('gen').scrollIntoView({behavior:'smooth'});
+}
+
+// ── API KEY ───────────────────────────────────────
+function saveKey(){
+  var k=document.getElementById('apiInput').value.trim();
+  var msg=document.getElementById('keyMsg');
+  if(!k){ msg.textContent='❌ Please paste your API key first'; msg.className='key-msg err'; return; }
+  if(!k.startsWith('sk-or-')){ msg.textContent='❌ Key should start with sk-or-... Get it from openrouter.ai/keys'; msg.className='key-msg err'; return; }
+  try{localStorage.setItem('storyai_or_key',k);}catch(e){}
+  gKey=k;
+  msg.textContent='✅ API key saved successfully!';
+  msg.className='key-msg ok';
+  setTimeout(function(){ document.getElementById('apiBox').classList.add('hidden'); },1200);
+}
+
+function showApiBox(){
+  document.getElementById('apiBox').classList.remove('hidden');
+  setTimeout(function(){ document.getElementById('apiBox').scrollIntoView({behavior:'smooth'}); },100);
+}
+
+// ── GENERATE ─────────────────────────────────────
+async function generate(){
+  var topic  = document.getElementById('topicInput').value.trim();
+  var genre  = document.getElementById('genreSelect').value;
+  var length = document.getElementById('lengthSelect').value;
+  var key    = gKey || document.getElementById('apiInput').value.trim();
+
+  if(!key||!key.startsWith('sk-or-')){
+    showApiBox();
+    document.getElementById('keyMsg').textContent='❌ Please enter and save your OpenRouter API key first!';
+    document.getElementById('keyMsg').className='key-msg err';
+    return;
+  }
+  if(!topic){
+    var ti=document.getElementById('topicInput');
+    ti.style.borderColor='var(--red)';
+    ti.focus();
+    setTimeout(function(){ti.style.borderColor='';},2000);
+    return;
+  }
+
+  var words  = WORDS[length]||'600-800';
+  var tokens = TOKENS[length]||1800;
+  var btn    = document.getElementById('genBtn');
+  var loader = document.getElementById('loader');
+  var wrap   = document.getElementById('outWrap');
+  var box    = document.getElementById('outBox');
+  var wc     = document.getElementById('wordCount');
+
+  btn.disabled=true; btn.textContent='⏳ Generating...';
+  loader.classList.add('show');
+  wrap.classList.remove('show');
+  box.className='out-box'; wc.textContent='';
+
+  mi=0; document.getElementById('loaderTxt').textContent=MSGS[0];
+  msgTimer=setInterval(function(){ mi=(mi+1)%MSGS.length; document.getElementById('loaderTxt').textContent=MSGS[mi]; },2800);
+
+  var extra='';
+  if(genre==='Moral Story')     extra='\n- End with a clear, powerful moral lesson\n- Use a real-life relatable situation that readers can connect with';
+  if(genre==='Emotional Story') extra='\n- Focus on deep human emotions: family bonds, sacrifice, love, and loss\n- Make it deeply touching and emotionally moving — aim to bring tears';
+  if(genre==='Motivational')    extra='\n- Include real struggles and triumphant overcoming\n- End with a powerful message that inspires action';
+  if(length==='full30')         extra+='\n- This is a FULL 30-minute narration script. Write every scene in complete detail. Include multiple chapters with titles, rich character development, vivid descriptions, natural dialogue, and a complete satisfying story arc. Every moment should be fully written out — do NOT summarize any part.';
+
+  var prompt='Write a '+genre+' story about: "'+topic+'"\n\nRequirements:\n- Tone: '+activeTone+'\n- Target length: approximately '+words+' words\n- Begin with an attention-grabbing story title\n- Open with a powerful hook that draws readers in immediately\n- Build tension, emotion, and character depth throughout\n- End with a satisfying, memorable conclusion\n- Style: suitable for YouTube/Facebook video narration — engaging, vivid, descriptive'+extra+'\n\nIMPORTANT: Start directly with the story title on the first line, then the story. No meta-commentary, no "here is your story", no preamble whatsoever.';
+
+  try{
+    var res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'HTTP-Referer':'https://bjjokesurdu-cmd.github.io/Story-Ai/','X-Title':'StoryAI'},
+      body:JSON.stringify({
+        model:'meta-llama/llama-3.1-8b-instruct:free',
+        messages:[{role:'user',content:prompt}],
+        max_tokens:tokens,
+        temperature:0.9
+      })
+    });
+
+    if(!res.ok){
+      var ed={};
+      try{ed=await res.json();}catch(x){}
+      throw new Error(ed.error?ed.error.message:'Server error '+res.status);
+    }
+
+    var data=await res.json();
+    if(data.error) throw new Error(data.error.message||'API error');
+
+    var story='';
+    try{story=data.choices[0].message.content;}catch(x){}
+    if(!story) throw new Error('No story returned. Please try again.');
+
+    box.textContent=story;
+    var wcount=story.trim().split(/\s+/).length;
+    wc.textContent='~'+wcount+' words · ~'+Math.round(wcount/130)+' min read';
+    wrap.classList.add('show');
+    wrap.scrollIntoView({behavior:'smooth',block:'nearest'});
+    document.getElementById('copyBtn').textContent='📋 Copy';
+    document.getElementById('copyBtn').classList.remove('done');
+
+  }catch(err){
+    box.className='out-box err';
+    box.textContent='❌ '+( err.message||'Something went wrong')+'\n\nTips:\n• Make sure your API key is correct (starts with sk-or-...)\n• Check your internet connection\n• Try again in a few seconds\n• Need help? Click the Help button above';
+    wrap.classList.add('show');
+  }finally{
+    clearInterval(msgTimer);
+    btn.disabled=false; btn.textContent='✦ Generate My Story';
+    loader.classList.remove('show');
+  }
+}
+
+function clearStory(){
+  document.getElementById('outWrap').classList.remove('show');
+  document.getElementById('topicInput').value='';
+  document.getElementById('topicInput').focus();
+}
+
+// ── COPY ─────────────────────────────────────────
+function copyStory(){
+  var text=document.getElementById('outBox').textContent;
+  var btn=document.getElementById('copyBtn');
+  var ok=function(){ btn.textContent='✅ Copied!'; btn.classList.add('done'); setTimeout(function(){ btn.textContent='📋 Copy'; btn.classList.remove('done'); },2500); };
+  if(navigator.clipboard){ navigator.clipboard.writeText(text).then(ok).catch(fallback); }
+  else{ fallback(); }
+  function fallback(){ var ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); ok(); }
+}
+
+// ── HELP MODAL ────────────────────────────────────
+function openHelp(){ document.getElementById('helpModal').classList.add('show'); }
+function closeHelp(){ document.getElementById('helpModal').classList.remove('show'); }
+function copyEmail(){
+  var el=document.getElementById('emailCopyTxt');
+  if(navigator.clipboard){ navigator.clipboard.writeText('contact.me.thanks86@gmail.com').then(function(){ el.textContent='✅ Copied!'; setTimeout(function(){ el.textContent='Click to copy'; },2000); }); }
+}
+document.getElementById('helpModal').addEventListener('click',function(e){ if(e.target===this) closeHelp(); });
+</script>
+</body>
+</html>
